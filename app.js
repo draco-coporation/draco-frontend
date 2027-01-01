@@ -1,0 +1,6 @@
+const express=require('express');const helmet=require('helmet');const cors=require('cors');const rateLimit=require('express-rate-limit');const path=require('path');
+const authRoutes=require('./routes/auth');const products=require('./routes/products');const orders=require('./routes/orders');const sellers=require('./routes/sellers');const complaints=require('./routes/complaints');
+const app=express();app.disable('x-powered-by');app.use(helmet());app.use(cors({origin:process.env.CORS_ORIGIN||'http://localhost:5173'}));app.use(express.json({limit:'100kb'}));app.use(rateLimit({windowMs:15*60*1000,limit:300,standardHeaders:true,legacyHeaders:false}));
+app.get('/health',(_,res)=>res.json({ok:true,service:'Compra Inteligente API'}));app.use('/api/auth',authRoutes);app.use('/api/products',products);app.use('/api/orders',orders);app.use('/api/sellers',sellers);app.use('/api/complaints',complaints);
+if(process.env.NODE_ENV==='production'){const dist=path.join(__dirname,'../dist');app.use(express.static(dist));app.get('*',(req,res)=>{if(req.path.startsWith('/api/'))return res.status(404).json({error:'Rota não encontrada.'});return res.sendFile(path.join(dist,'index.html'));});}
+app.use((req,res)=>res.status(404).json({error:'Rota não encontrada.'}));app.use((err,req,res,next)=>{console.error(err);res.status(500).json({error:'Erro interno.'});});module.exports=app;
